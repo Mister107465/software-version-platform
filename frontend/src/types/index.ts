@@ -348,6 +348,62 @@ export interface LaunchRecordVO {
   createdAt: string
 }
 
+export interface LogIssueVO {
+  id?: number
+  lineNo: number
+  severity: 'ERROR' | 'WARN' | 'INFO'
+  ruleCode: string
+  title: string
+  detail: string
+  suggestion?: string
+}
+
+export interface LogFileVO {
+  id: number
+  instanceId: number
+  userId?: number
+  logType: 'PRECHECK' | 'USER_UPLOAD' | 'DOWNLOAD' | 'PLATFORM' | string
+  fileName: string
+  size: number
+  parseStatus: 'PENDING' | 'DONE' | 'FAILED' | string
+  parseMessage?: string
+  createdAt: string
+  issueCount: number
+  errorCount: number
+  warnCount: number
+}
+
+export interface LogDetailVO {
+  file: LogFileVO
+  issues: LogIssueVO[]
+  preview?: string | null
+}
+
+export interface DashboardTrendPoint {
+  date: string
+  count: number
+}
+
+export interface DashboardTopDownload {
+  fileType: string
+  fileId: number
+  fileName: string
+  count: number
+}
+
+export interface DashboardStats {
+  softwareCount: number
+  releasedVersionCount: number
+  depPackageCount: number
+  releasedDepVersionCount: number
+  userCount: number
+  instanceCount: number
+  downloadCount: number
+  logCount: number
+  downloadsTrend: DashboardTrendPoint[]
+  topDownloads: DashboardTopDownload[]
+}
+
 export const CHANNEL_LABELS: Record<string, string> = {
   STABLE: '稳定版',
   BETA: '测试版',

@@ -23,6 +23,7 @@ import com.example.versionplatform.instance.entity.InstanceLock;
 import com.example.versionplatform.instance.entity.LaunchRecord;
 import com.example.versionplatform.instance.mapper.InstanceLockMapper;
 import com.example.versionplatform.instance.mapper.LaunchRecordMapper;
+import com.example.versionplatform.log.service.LogService;
 import com.example.versionplatform.security.SecurityUtil;
 import com.example.versionplatform.software.entity.AppSoftware;
 import com.example.versionplatform.software.entity.SoftwareVersion;
@@ -34,6 +35,7 @@ import com.example.versionplatform.storage.StorageService;
 import com.example.versionplatform.system.service.AuditService;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -50,6 +52,7 @@ import java.util.Map;
 import java.util.Objects;
 
 @Service
+@Slf4j
 @RequiredArgsConstructor
 public class LaunchService {
 
@@ -67,6 +70,7 @@ public class LaunchService {
     private final FileDownloadService fileDownloadService;
     private final ObjectMapper objectMapper;
     private final AuditService auditService;
+    private final LogService logService;
 
     // ------------------------------------------------------------------ 启动预检
 
@@ -237,6 +241,11 @@ public class LaunchService {
         launchRecordMapper.insert(record);
         auditService.record("launch", "generate", "launch-record", record.getId(),
                 "实例 #" + instanceId + " 生成启动方案，预检状态 " + report.status());
+        try {
+            logService.createPrecheckLog(instance, report, SecurityUtil.currentUserId());
+        } catch (Exception e) {
+            log.warn("写入启动预检自动日志失败 instanceId={}", instanceId, e);
+        }
         return toVO(record);
     }
 

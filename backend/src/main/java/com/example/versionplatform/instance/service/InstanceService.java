@@ -106,6 +106,18 @@ public class InstanceService {
         return instance;
     }
 
+    /**
+     * 日志等私密内容仅实例所有者或管理员可读（公开实例的日志也不对外公开）。
+     */
+    public Instance requireOwnedRead(Long instanceId) {
+        Instance instance = requireExisting(instanceId);
+        Long uid = SecurityUtil.currentUserId();
+        if (!Objects.equals(uid, instance.getOwnerId()) && !SecurityUtil.isAdmin()) {
+            throw BusinessException.forbidden("无权查看该实例的日志");
+        }
+        return instance;
+    }
+
     private Instance requireExisting(Long instanceId) {
         Instance instance = instanceMapper.selectById(instanceId);
         if (instance == null || Integer.valueOf(1).equals(instance.getDeleted())) {

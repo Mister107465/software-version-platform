@@ -8,15 +8,20 @@ import com.example.versionplatform.distribution.entity.DepFile;
 import com.example.versionplatform.distribution.entity.DepPackage;
 import com.example.versionplatform.distribution.entity.DepVersion;
 import com.example.versionplatform.distribution.entity.DistSource;
+import com.example.versionplatform.distribution.entity.DepFile;
+import com.example.versionplatform.distribution.entity.DownloadRecord;
 import com.example.versionplatform.distribution.mapper.DepConflictMapper;
 import com.example.versionplatform.distribution.mapper.DepFileMapper;
 import com.example.versionplatform.distribution.mapper.DepPackageMapper;
 import com.example.versionplatform.distribution.mapper.DepVersionMapper;
 import com.example.versionplatform.distribution.mapper.DistSourceMapper;
+import com.example.versionplatform.distribution.mapper.DepFileMapper;
+import com.example.versionplatform.distribution.mapper.DownloadRecordMapper;
 import com.example.versionplatform.distribution.service.DependencyRelationService;
 import com.example.versionplatform.software.entity.AppSoftware;
 import com.example.versionplatform.software.entity.SoftwareVersion;
 import com.example.versionplatform.software.entity.VersionFile;
+import com.example.versionplatform.software.mapper.VersionFileMapper;
 import com.example.versionplatform.software.mapper.AppSoftwareMapper;
 import com.example.versionplatform.software.mapper.SoftwareVersionMapper;
 import com.example.versionplatform.software.mapper.VersionFileMapper;
@@ -35,6 +40,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.LinkedHashMap;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.zip.ZipEntry;
@@ -52,6 +58,7 @@ public class DemoDataInitializer implements CommandLineRunner {
 
     private final AppProperties properties;
     private final DistSourceMapper sourceMapper;
+    private final DownloadRecordMapper downloadRecordMapper;
     private final DepPackageMapper packageMapper;
     private final DepVersionMapper depVersionMapper;
     private final DepFileMapper depFileMapper;
@@ -75,7 +82,48 @@ public class DemoDataInitializer implements CommandLineRunner {
         seedSources();
         seedDependencies();
         seedSoftware();
+        seedDownloadHistory();
         log.info("演示数据检查完成：依赖包 {} 个，演示软件 {} 个", packages.size(), 2);
+    }
+
+    /**
+     * 仅供演示的示例下载历史（真实下载记录为空时才生成，分布在最近 7 天，便于展示趋势与热门排行）。
+     */
+    private void seedDownloadHistory() {
+        Long existing = downloadRecordMapper.selectCount(null);
+        if (existing != null && existing > 0) {
+            return;
+        }
+        List<VersionFile> versionFiles = versionFileMapper.selectList(null);
+        List<DepFile> depFiles = depFileMapper.selectList(null);
+        if (versionFiles.isEmpty() && depFiles.isEmpty()) {
+            return;
+        }
+        int[] perDay = {4, 3, 5, 2, 6, 3, 2};
+        LocalDateTime now = LocalDateTime.now();
+        int seq = 0;
+        for (int daysAgo = 0; daysAgo < perDay.length; daysAgo++) {
+            for (int i = 0; i < perDay[daysAgo]; i++) {
+                int total = versionFiles.size() + depFiles.size();
+                int pick = (seq * 3 + daysAgo) % total;
+                DownloadRecord record = new DownloadRecord();
+                if (pick < versionFiles.size()) {
+                    record.setFileType("VERSION_FILE");
+                    record.setFileId(versionFiles.get(pick).getId());
+                } else {
+                    record.setFileType("DEP_FILE");
+                    record.setFileId(depFiles.get(pick - versionFiles.size()).getId());
+                }
+                record.setUserId(userId("user"));
+                record.setIp("127.0.0.1");
+                record.setStatus("SUCCESS");
+                LocalDateTime time = now.minusDays(daysAgo).withHour(9 + (i * 2) % 12).withMinute((seq * 7) % 60).withSecond(0).withNano(0);
+                record.setCreatedAt(time);
+                downloadRecordMapper.insert(record);
+                seq++;
+            }
+        }
+        log.info("已初始化示例下载历史 {} 条（仅演示用）", seq);
     }
 
     private void seedSources() {

@@ -1,18 +1,18 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElMessage, ElMessageBox, type UploadRequestOptions } from 'element-plus'
 import { api } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
 import ResolutionView from '@/components/ResolutionView.vue'
 import {
   CHANNEL_LABELS, VERSION_STATUS_LABELS,
   type ConfigItem, type DepVersion, type DepPackage, type DepPackageDetail,
-  type InstanceVO, type LaunchPrecheckReport, type LaunchRecordVO, type ResolutionResult,
-  type ResolvedDependency, type SoftwareVersion
+  type InstanceVO, type LaunchPrecheckReport, type LaunchRecordVO, type LogDetailVO, type LogFileVO,
+  type ResolutionResult, type ResolvedDependency, type SoftwareVersion
 } from '@/types'
-import { formatDate, shortHash } from '@/utils/format'
-import { copyText, downloadLaunchExport } from '@/utils/download'
+import { formatBytes, formatDate, shortHash } from '@/utils/format'
+import { copyText, downloadLaunchExport, downloadLogFile } from '@/utils/download'
 
 const route = useRoute()
 const router = useRouter()
@@ -24,7 +24,13 @@ const activeTab = ref('overview')
 const isOwner = computed(() => !!instance.value && !!auth.user &&
   (auth.user.id === instance.value.ownerId || auth.user.roles.includes('ADMIN')))
 
-onMounted(loadInstance)
+onMounted(() => {
+  const tab = route.query.tab
+  if (typeof tab === 'string' && ['overview', 'dependencies', 'config', 'launch', 'logs'].includes(tab)) {
+    activeTab.value = tab
+  }
+  loadInstance()
+})
 watch(id, () => { loadInstance() })
 
 // ------------------------------------------------------------------ 实例信息
@@ -35,7 +41,7 @@ async function loadInstance() {
   loading.value = true
   try {
     instance.value = await api.get<InstanceVO>(`/instances/${id.value}`)
-    await Promise.all([loadConfig(), loadRecords()])
+    await Promise.all([loadConfig(), loadRecords(), isOwner.value ? loadLogs() : Promise.resolve()])
   } catch {
     instance.value = null
   } finally {
@@ -297,6 +303,7 @@ async function generateLaunch() {
     const record = await api.post<LaunchRecordVO>(`/instances/${id.value}/launch`)
     precheckReport.value = null
     await loadRecords(record.id)
+    await loadLogs()
     selectedRecord.value = record
     if (record.precheckStatus === 'FAIL') {
       ElMessage.warning('启动预检未通过：本次失败已记录，但没有生成可导出的启动方案')
@@ -346,6 +353,80 @@ function prettyManifest(obj: any) {
   } catch {
     return ''
   }
+}
+
+// ------------------------------------------------------------------ 日志诊断
+const logs = ref<LogFileVO[]>([])
+const logsLoading = ref(false)
+const logUploading = ref(false)
+
+async function loadLogs() {
+  logsLoading.value = true
+  try {
+    logs.value = await api.get<LogFileVO[]>(`/instances/${id.value}/logs`)
+  } catch {
+    logs.value = []
+  } finally {
+    logsLoading.value = false
+  }
+}
+
+async function handleLogUpload(options: UploadRequestOptions) {
+  const file = options.file as File
+  if (file.size > 10 * 1024 * 1024) {
+    ElMessage.warning('日志文件不能超过 10MB')
+    return
+  }
+  const lower = file.name.toLowerCase()
+  if (!(lower.endsWith('.log') || lower.endsWith('.txt') || lower.endsWith('.gz'))) {
+    ElMessage.warning('仅支持 .log、.txt 或 .gz 格式的日志文件')
+    return
+  }
+  logUploading.value = true
+  try {
+    const fd = new FormData()
+    fd.append('file', file)
+    const detail = await api.post<LogDetailVO>(`/instances/${id.value}/logs`, fd, { timeout: 120000 })
+    ElMessage.success(`日志 ${detail.file.fileName} 已上传：${detail.file.parseMessage || '解析完成'}`)
+    await loadLogs()
+    if (detail.issues.length > 0) {
+      router.push(`/logs/${detail.file.id}`)
+    }
+  } finally {
+    logUploading.value = false
+  }
+}
+
+async function deleteLog(row: LogFileVO) {
+  try {
+    await ElMessageBox.confirm(`确定删除日志「${row.fileName}」吗？原始文件与诊断结果会一并删除。`, '删除日志', { type: 'warning' })
+  } catch {
+    return
+  }
+  await api.delete(`/logs/${row.id}`)
+  ElMessage.success('日志已删除')
+  await loadLogs()
+}
+
+async function downloadLog(row: LogFileVO) {
+  try {
+    await downloadLogFile(row.id, row.fileName)
+    ElMessage.success('已开始下载原始日志')
+  } catch (e: any) {
+    ElMessage.error(e.message || '下载失败')
+  }
+}
+
+function logTypeLabel(type: string) {
+  if (type === 'PRECHECK') return '平台预检日志'
+  if (type === 'USER_UPLOAD') return '用户上传日志'
+  return type
+}
+
+function parseStatusMeta(status: string) {
+  if (status === 'DONE') return { type: 'success' as const, text: '已解析' }
+  if (status === 'FAILED') return { type: 'danger' as const, text: '解析失败' }
+  return { type: 'info' as const, text: '待解析' }
 }
 </script>
 
@@ -600,6 +681,67 @@ function prettyManifest(obj: any) {
             </el-table>
           </div>
         </el-tab-pane>
+        <el-tab-pane v-if="isOwner" label="日志" name="logs">
+          <div class="vp-card block">
+            <div class="block-head">
+              <div>
+                <h3 class="block-title" style="margin-bottom: 4px"><el-icon><Document /></el-icon> 日志与诊断</h3>
+                <div class="muted" style="font-size: 12.5px">
+                  每次生成启动方案会自动记录一份平台预检日志；也可以上传外部启动器日志（.log / .txt / .gz，≤10MB），平台用规则引擎逐行定位问题并给出修复建议。
+                </div>
+              </div>
+              <div class="head-btns">
+                <el-button round plain :loading="logsLoading" @click="loadLogs"><el-icon><Refresh /></el-icon> 刷新</el-button>
+                <el-upload :show-file-list="false" :http-request="handleLogUpload" accept=".log,.txt,.gz" :disabled="logUploading">
+                  <el-button type="primary" round :loading="logUploading"><el-icon><Upload /></el-icon> 上传日志诊断</el-button>
+                </el-upload>
+              </div>
+            </div>
+            <el-table :data="logs" v-loading="logsLoading" empty-text="还没有日志：上传一份启动日志，或先生成一次启动方案">
+              <el-table-column label="#" width="66">
+                <template #default="{ row }"><b>#{{ row.id }}</b></template>
+              </el-table-column>
+              <el-table-column label="类型" width="128">
+                <template #default="{ row }">
+                  <el-tag size="small" :type="row.logType === 'PRECHECK' ? 'primary' : 'info'" effect="light" round>{{ logTypeLabel(row.logType) }}</el-tag>
+                </template>
+              </el-table-column>
+              <el-table-column label="文件名" min-width="230">
+                <template #default="{ row }"><span class="log-name">{{ row.fileName }}</span></template>
+              </el-table-column>
+              <el-table-column label="大小" width="92">
+                <template #default="{ row }">{{ formatBytes(row.size) }}</template>
+              </el-table-column>
+              <el-table-column label="解析结果" min-width="220">
+                <template #default="{ row }">
+                  <div class="log-result">
+                    <el-tag :type="parseStatusMeta(row.parseStatus).type" size="small" effect="light">{{ parseStatusMeta(row.parseStatus).text }}</el-tag>
+                    <span v-if="row.parseStatus === 'DONE' && row.issueCount > 0" class="issue-counts">
+                      <b class="err">{{ row.errorCount }} 错误</b>
+                      <b class="warn">{{ row.warnCount }} 警告</b>
+                    </span>
+                    <span v-if="row.parseStatus === 'DONE' && row.issueCount === 0" class="all-good"><el-icon><CircleCheck /></el-icon> 未发现明显问题</span>
+                    <span v-if="row.parseStatus === 'FAILED'" class="muted" style="font-size: 12px">{{ row.parseMessage }}</span>
+                  </div>
+                </template>
+              </el-table-column>
+              <el-table-column label="时间" width="170">
+                <template #default="{ row }">{{ formatDate(row.createdAt) }}</template>
+              </el-table-column>
+              <el-table-column label="操作" width="200" fixed="right">
+                <template #default="{ row }">
+                  <el-button link type="primary" @click="router.push(`/logs/${row.id}`)">查看诊断</el-button>
+                  <el-button link type="primary" @click="downloadLog(row)">下载</el-button>
+                  <el-button link type="danger" @click="deleteLog(row)">删除</el-button>
+                </template>
+              </el-table-column>
+            </el-table>
+            <div class="log-tip">
+              <el-icon><InfoFilled /></el-icon>
+              内置规则覆盖：Java 版本不匹配、缺少依赖或主类、内存不足、依赖/插件冲突、文件缺失或校验不一致、配置或启动参数错误、端口占用等；日志仅实例所有者与管理员可读，默认保留 30 天。
+            </div>
+          </div>
+        </el-tab-pane>
       </el-tabs>
 
       <el-dialog v-model="editDialog.visible" title="编辑实例信息" width="500px">
@@ -770,4 +912,11 @@ function prettyManifest(obj: any) {
 .switch-item input { margin-top: 4px; accent-color: var(--vp-primary); }
 .switch-note { font-size: 12px; margin-top: 4px; line-height: 1.6; }
 :deep(.selected-row) { background: #f0f6ff !important; }
+.log-name { font-size: 13px; font-weight: 600; color: #1b3352; word-break: break-all; }
+.log-result { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.issue-counts { display: inline-flex; gap: 8px; font-size: 12px; }
+.issue-counts .err { color: #c73a3a; }
+.issue-counts .warn { color: #c9810f; }
+.all-good { display: inline-flex; align-items: center; gap: 4px; color: #0e8a6b; font-size: 12.5px; }
+.log-tip { margin-top: 14px; display: flex; align-items: flex-start; gap: 7px; background: #f8fafd; border-radius: 10px; padding: 10px 13px; color: #6b7e96; font-size: 12.5px; line-height: 1.7; }
 </style>

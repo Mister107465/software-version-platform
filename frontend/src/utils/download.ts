@@ -73,3 +73,40 @@ export async function downloadLaunchExport(recordId: number, format: 'json' | 's
   document.body.removeChild(a)
   setTimeout(() => URL.revokeObjectURL(url), 3000)
 }
+
+async function fetchBlobWithAuth(url: string): Promise<{ blob: Blob; fileName?: string }> {
+  const response = await fetch(url, { headers: { Authorization: `Bearer ${getAccessToken()}` } })
+  if (!response.ok) {
+    let message = '下载失败'
+    try {
+      const body = await response.json()
+      message = body.message || message
+    } catch {
+      // ignore
+    }
+    throw new Error(message)
+  }
+  const disposition = response.headers.get('Content-Disposition') || ''
+  let fileName: string | undefined
+  const match = disposition.match(/filename\*=UTF-8''([^;]+)/i) || disposition.match(/filename="?([^";]+)"?/i)
+  if (match) {
+    try {
+      fileName = decodeURIComponent(match[1])
+    } catch {
+      fileName = match[1]
+    }
+  }
+  return { blob: await response.blob(), fileName }
+}
+
+export async function downloadLogFile(logId: number, fallbackName: string) {
+  const { blob, fileName } = await fetchBlobWithAuth(`/api/v1/logs/${logId}/download`)
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = fileName || fallbackName || `log-${logId}.log`
+  document.body.appendChild(a)
+  a.click()
+  document.body.removeChild(a)
+  setTimeout(() => URL.revokeObjectURL(url), 3000)
+}

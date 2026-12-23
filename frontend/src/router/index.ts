@@ -16,7 +16,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'instances', name: 'instances', component: () => import('@/views/Instances.vue'), meta: { title: '我的实例', requiresAuth: true } },
       { path: 'instances/new', name: 'instance-create', component: () => import('@/views/InstanceCreate.vue'), meta: { title: '创建实例', requiresAuth: true } },
       { path: 'instances/:id', name: 'instance-detail', component: () => import('@/views/InstanceWorkbench.vue'), meta: { title: '实例工作台', requiresAuth: true } },
-      { path: 'logs/:id', name: 'log-detail', component: () => import('@/views/ComingSoon.vue'), meta: { title: '日志详情', requiresAuth: true } }
+      { path: 'logs/:id', name: 'log-detail', component: () => import('@/views/LogDetail.vue'), meta: { title: '日志诊断详情', requiresAuth: true } }
     ]
   },
   { path: '/login', name: 'login', component: () => import('@/views/Login.vue'), meta: { title: '登录' } },
