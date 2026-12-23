@@ -73,6 +73,10 @@ public class FileDownloadService {
                 System.currentTimeMillis() / 1000 + expire, expire, sourceName, options);
     }
 
+    public int ticketExpireSeconds() {
+        return ticketService.expireSeconds();
+    }
+
     public ResponseEntity<Resource> download(String token, HttpServletRequest request) {
         TicketService.TicketPayload payload = ticketService.verify(token);
         FileMeta meta = loadDownloadable(payload.fileType(), payload.fileId());
@@ -162,4 +166,3 @@ public class FileDownloadService {
         downloadRecordMapper.insert(record);
     }
 }
-

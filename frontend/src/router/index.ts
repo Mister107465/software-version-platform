@@ -13,9 +13,9 @@ const routes: RouteRecordRaw[] = [
       { path: 'dependencies', name: 'dependencies', component: () => import('@/views/DependencyList.vue'), meta: { title: '依赖库' } },
       { path: 'dependencies/:id', name: 'dependency-detail', component: () => import('@/views/DependencyDetail.vue'), meta: { title: '依赖详情' } },
       { path: 'profile', name: 'profile', component: () => import('@/views/Profile.vue'), meta: { title: '个人中心', requiresAuth: true } },
-      { path: 'instances', name: 'instances', component: () => import('@/views/ComingSoon.vue'), meta: { title: '我的实例', requiresAuth: true } },
-      { path: 'instances/new', name: 'instance-create', component: () => import('@/views/ComingSoon.vue'), meta: { title: '创建实例', requiresAuth: true } },
-      { path: 'instances/:id', name: 'instance-detail', component: () => import('@/views/ComingSoon.vue'), meta: { title: '实例工作台', requiresAuth: true } },
+      { path: 'instances', name: 'instances', component: () => import('@/views/Instances.vue'), meta: { title: '我的实例', requiresAuth: true } },
+      { path: 'instances/new', name: 'instance-create', component: () => import('@/views/InstanceCreate.vue'), meta: { title: '创建实例', requiresAuth: true } },
+      { path: 'instances/:id', name: 'instance-detail', component: () => import('@/views/InstanceWorkbench.vue'), meta: { title: '实例工作台', requiresAuth: true } },
       { path: 'logs/:id', name: 'log-detail', component: () => import('@/views/ComingSoon.vue'), meta: { title: '日志详情', requiresAuth: true } }
     ]
   },
@@ -34,7 +34,7 @@ const routes: RouteRecordRaw[] = [
       { path: 'reviews', name: 'admin-reviews', component: () => import('@/views/admin/Reviews.vue'), meta: { title: '审核工作台', permissions: ['version:review', 'version:publish'] } },
       { path: 'dependencies', name: 'admin-dependencies', component: () => import('@/views/admin/Dependencies.vue'), meta: { title: '依赖管理', permissions: ['dep:write', 'dep:publish'] } },
       { path: 'dependencies/:id', name: 'admin-dep-detail', component: () => import('@/views/admin/DepDetail.vue'), meta: { title: '依赖包详情', permissions: ['dep:write', 'dep:publish'] } },
-      { path: 'conflicts', name: 'admin-conflicts', component: () => import('@/views/ComingSoon.vue'), meta: { title: '不兼容规则', permissions: ['dep:write'] } },
+      { path: 'conflicts', name: 'admin-conflicts', component: () => import('@/views/admin/Conflicts.vue'), meta: { title: '不兼容规则', permissions: ['dep:write'] } },
       { path: 'sources', name: 'admin-sources', component: () => import('@/views/admin/Sources.vue'), meta: { title: '分发源', permissions: ['source:manage'] } },
       { path: 'users', name: 'admin-users', component: () => import('@/views/admin/Users.vue'), meta: { title: '用户管理', permissions: ['user:manage'] } },
       { path: 'roles', name: 'admin-roles', component: () => import('@/views/admin/Roles.vue'), meta: { title: '角色权限', permissions: ['role:manage'] } },

@@ -1,5 +1,6 @@
 server:
-  port: 8080
+  # 默认使用 8090：部分桌面软件的本地调试端口会占用 8080
+  port: ${SERVER_PORT:8090}
   shutdown: graceful
   error:
     include-message: never
@@ -68,4 +69,3 @@ logging:
   level:
     root: INFO
     com.example.versionplatform: INFO
-

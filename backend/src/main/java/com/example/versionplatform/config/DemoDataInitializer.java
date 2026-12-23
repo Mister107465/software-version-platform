@@ -142,8 +142,8 @@ public class DemoDataInitializer implements CommandLineRunner {
 
         seedDepVersion("org.yunfan:audio-pack", "1.0.0", "RELEASED", "音效增强包 1.0.0：新增 20 条环境音效。", List.of());
 
-        seedConflict("org.yunfan:world-edit", "0.5.*", "org.yunfan:legacy-bridge", "1.*", "ERROR",
-                "世界编辑器 0.5.x 与旧版桥接插件 1.x 存在事件总线冲突，请二选一或升级其中一方");
+        seedConflict("org.yunfan:world-edit", "0.5.*", "org.yunfan:audio-pack", "1.*", "ERROR",
+                "世界编辑器 0.5.x 与音效增强包 1.x 的资源路径存在冲突，请二选一或升级其中一方");
     }
 
     private record Rel(String target, String targetVersion, String range, boolean required) {

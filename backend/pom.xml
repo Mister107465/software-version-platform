@@ -13,7 +13,7 @@
 
     <groupId>com.example</groupId>
     <artifactId>version-platform-backend</artifactId>
-    <version>0.2.0</version>
+    <version>0.3.0</version>
     <name>version-platform-backend</name>
     <description>软件版本管理与依赖分发平台后端</description>
 

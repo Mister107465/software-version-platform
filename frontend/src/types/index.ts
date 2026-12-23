@@ -240,6 +240,114 @@ export interface DistSource {
   updatedAt?: string
 }
 
+export interface ResolutionIssue {
+  code: string
+  level: 'ERROR' | 'WARN' | 'INFO'
+  message: string
+  packageCoordinate?: string
+}
+
+export interface ResolvedDependency {
+  packageId: number
+  namespace: string
+  packageName: string
+  displayName?: string
+  versionId: number
+  version: string
+  fileId?: number | null
+  fileName?: string | null
+  fileSize?: number | null
+  sha256?: string | null
+  manual: boolean
+  direct: boolean
+}
+
+export interface OptionalSuggestion {
+  packageId: number
+  namespace: string
+  packageName: string
+  displayName?: string
+  versionId: number
+  version: string
+  versionRange?: string
+  requiredBy: string
+}
+
+export interface ConstraintTrace {
+  packageCoordinate: string
+  constraints: string[]
+}
+
+export interface ResolutionResult {
+  success: boolean
+  versionId: number
+  resolved: ResolvedDependency[]
+  suggestions: OptionalSuggestion[]
+  issues: ResolutionIssue[]
+  constraintTrace: ConstraintTrace[]
+}
+
+export interface InstanceVO {
+  id: number
+  ownerId: number
+  name: string
+  softwareId: number
+  softwareName?: string
+  softwareCode?: string
+  versionId: number
+  versionNo?: string
+  versionChannel?: string
+  versionStatus?: string
+  description?: string
+  visibility: string
+  status: string
+  lockStatus: string
+  lockHash?: string
+  lockUpdatedAt?: string
+  createdAt: string
+  updatedAt: string
+  resolution?: ResolutionResult | null
+}
+
+export interface ConfigItem {
+  key: string
+  label: string
+  type: 'NUMBER' | 'STRING' | 'BOOLEAN' | 'ENUM'
+  value: string
+  defaultValue: string
+  overridden: boolean
+  options?: string[] | null
+  min?: number | null
+  max?: number | null
+  description?: string
+}
+
+export interface LaunchPrecheckItem {
+  code: string
+  level: 'PASS' | 'WARN' | 'ERROR'
+  title: string
+  detail: string
+}
+
+export interface LaunchPrecheckReport {
+  status: 'PASS' | 'WARN' | 'FAIL'
+  passed: boolean
+  items: LaunchPrecheckItem[]
+  generatedAt: string
+}
+
+export interface LaunchRecordVO {
+  id: number
+  instanceId: number
+  userId: number
+  manifestHash: string
+  precheckStatus: string
+  precheck?: LaunchPrecheckReport | null
+  commandText?: string | null
+  manifest?: any
+  createdAt: string
+}
+
 export const CHANNEL_LABELS: Record<string, string> = {
   STABLE: '稳定版',
   BETA: '测试版',
