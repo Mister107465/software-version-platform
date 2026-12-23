@@ -1,0 +1,71 @@
+server:
+  port: 8080
+  shutdown: graceful
+  error:
+    include-message: never
+    include-stacktrace: never
+
+spring:
+  application:
+    name: version-platform
+  profiles:
+    active: dev
+  servlet:
+    multipart:
+      max-file-size: 200MB
+      max-request-size: 210MB
+  jackson:
+    default-property-inclusion: always
+    time-zone: Asia/Shanghai
+    serialization:
+      write-dates-as-timestamps: false
+    deserialization:
+      fail-on-unknown-properties: false
+  sql:
+    init:
+      mode: always
+      schema-locations: classpath:db/schema.sql
+      continue-on-error: false
+
+mybatis-plus:
+  configuration:
+    map-underscore-to-camel-case: true
+    log-impl: org.apache.ibatis.logging.nologging.NoLoggingImpl
+  global-config:
+    banner: false
+    db-config:
+      id-type: auto
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+app:
+  jwt:
+    # 生产环境请通过环境变量 APP_JWT_SECRET 覆盖
+    secret: ${APP_JWT_SECRET:version-platform-dev-secret-key-please-change-in-production-2026}
+    access-token-minutes: 30
+    refresh-token-days: 7
+  ticket:
+    secret: ${APP_TICKET_SECRET:version-platform-ticket-secret-change-me-2026}
+    expire-seconds: 300
+  storage:
+    # local（开发/演示）或 minio（生产）
+    type: ${APP_STORAGE_TYPE:local}
+    local-dir: ${APP_STORAGE_DIR:./data/storage}
+    minio:
+      endpoint: ${APP_MINIO_ENDPOINT:http://localhost:9000}
+      access-key: ${APP_MINIO_ACCESS_KEY:minioadmin}
+      secret-key: ${APP_MINIO_SECRET_KEY:minioadmin}
+      bucket: ${APP_MINIO_BUCKET:version-platform}
+  seed-demo: ${APP_SEED_DEMO:true}
+  log-retention-days: 30
+  cors-origins: http://localhost:5173,http://127.0.0.1:5173,http://localhost:4173,http://127.0.0.1:4173
+
+logging:
+  level:
+    root: INFO
+    com.example.versionplatform: INFO
+
