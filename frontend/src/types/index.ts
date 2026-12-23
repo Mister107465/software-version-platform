@@ -72,3 +72,199 @@ export const ROLE_LABELS: Record<string, string> = {
   USER: '普通用户'
 }
 
+export interface SoftwareVO {
+  id: number
+  code: string
+  name: string
+  summary?: string
+  description?: string
+  iconUrl?: string
+  category: string
+  status: string
+  createdBy?: number
+  createdAt?: string
+  updatedAt?: string
+  versionCount: number
+  latestVersion?: string
+}
+
+export interface SoftwareVersion {
+  id: number
+  softwareId: number
+  versionNo: string
+  channel: string
+  status: string
+  releaseNotes?: string
+  releaseDate?: string
+  publishedAt?: string
+  publishedBy?: number
+  createdBy?: number
+  updatedBy?: number
+  createdAt?: string
+  updatedAt?: string
+  lockVersion?: number
+}
+
+export interface VersionFile {
+  id: number
+  versionId: number
+  fileName: string
+  storageKey?: string
+  size: number
+  sha256: string
+  sha1: string
+  md5: string
+  contentType?: string
+  isPrimary: number
+  createdAt?: string
+}
+
+export interface VersionReview {
+  id: number
+  versionId: number
+  reviewerId: number
+  result: string
+  comment?: string
+  createdAt: string
+}
+
+export interface DependencyView {
+  id?: number
+  targetPackageId: number
+  namespace: string
+  packageName: string
+  displayName?: string
+  targetVersionId?: number | null
+  targetVersion?: string | null
+  versionRange?: string | null
+  required: boolean
+}
+
+export interface RelationRow {
+  targetPackageId: number | undefined
+  targetVersionId?: number | null
+  versionRange?: string | null
+  required: boolean
+  packageLabel?: string
+  targetVersionLabel?: string
+}
+
+export interface VersionDetail {
+  version: SoftwareVersion
+  software: SoftwareVO
+  files: VersionFile[]
+  dependencies: DependencyView[]
+  reviews: VersionReview[]
+  downloadCount: number
+}
+
+export interface DepPackage {
+  id: number
+  namespace: string
+  name: string
+  displayName?: string
+  category: string
+  description?: string
+  homepage?: string
+  license?: string
+  status: string
+  createdBy?: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface DepVersion {
+  id: number
+  packageId: number
+  version: string
+  status: string
+  releaseNotes?: string
+  publishedAt?: string
+  createdBy?: number
+  createdAt?: string
+  updatedAt?: string
+}
+
+export interface DepFile {
+  id: number
+  depVersionId: number
+  fileName: string
+  storageKey?: string
+  size: number
+  sha256: string
+  sha1: string
+  md5: string
+  contentType?: string
+  createdAt?: string
+}
+
+export interface DepPackageDetail {
+  pkg: DepPackage
+  versions: DepVersion[]
+}
+
+export interface DepVersionDetail {
+  version: DepVersion
+  pkg: DepPackage
+  files: DepFile[]
+  dependencies: DependencyView[]
+  downloadCount: number
+}
+
+export interface TicketResponse {
+  url: string
+  fileType: string
+  fileId: number
+  fileName: string
+  size: number
+  sha256: string
+  sha1: string
+  md5: string
+  expiresAt: number
+  expireSeconds: number
+  sourceName: string
+  sources: { name: string; type: string; baseUrl?: string; priority: number }[]
+}
+
+export interface DistSource {
+  id: number
+  name: string
+  type: string
+  baseUrl?: string
+  bucket?: string
+  priority: number
+  status: string
+  lastHealthAt?: string
+  lastHealthOk?: number | null
+  createdAt?: string
+  updatedAt?: string
+}
+
+export const CHANNEL_LABELS: Record<string, string> = {
+  STABLE: '稳定版',
+  BETA: '测试版',
+  ALPHA: '预览版'
+}
+
+export const VERSION_STATUS_LABELS: Record<string, string> = {
+  DRAFT: '草稿',
+  PENDING: '待审核',
+  APPROVED: '待发布',
+  RELEASED: '已发布',
+  DEPRECATED: '已弃用',
+  YANKED: '已召回'
+}
+
+export const DEP_CATEGORY_LABELS: Record<string, string> = {
+  LIB: '基础库',
+  PLUGIN: '插件',
+  RUNTIME: '运行时',
+  ASSET: '资源包'
+}
+
+export const SOFTWARE_CATEGORY_LABELS: Record<string, string> = {
+  GAME_CLIENT: '游戏客户端',
+  DESKTOP_APP: '桌面应用',
+  TOOL: '工具软件',
+  OTHER: '其他软件'
+}

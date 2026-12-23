@@ -1,9 +1,29 @@
 <script setup lang="ts">
+import { onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { api } from '@/api/http'
 import { useAuthStore } from '@/stores/auth'
+import { DEP_CATEGORY_LABELS, type DepPackage, type PageResult, type SoftwareVO } from '@/types'
 
 const router = useRouter()
 const auth = useAuthStore()
+const latestSoftwares = ref<SoftwareVO[]>([])
+const hotDeps = ref<DepPackage[]>([])
+
+onMounted(async () => {
+  try {
+    const [sw, dp] = await Promise.all([
+      api.get<SoftwareVO[]>('/softwares', { silent: true }),
+      api.get<PageResult<DepPackage>>('/dep-packages', { params: { pageSize: 5 }, silent: true })
+    ])
+    latestSoftwares.value = sw.slice(0, 3)
+    hotDeps.value = dp.records.slice(0, 5)
+  } catch {
+    // 首页数据加载失败不阻塞展示
+  }
+})
+
+const depTone: Record<string, string> = { LIB: '#1f6feb', PLUGIN: '#7c5cfc', RUNTIME: '#0e9f8e', ASSET: '#e07b1a' }
 
 const modules = [
   { icon: 'Box', title: '版本管理', desc: '软件、版本草稿、审核、发布、弃用、召回全生命周期，版本号与通道清晰可查。', color: '#1f6feb' },
@@ -70,6 +90,49 @@ const steps = [
             <div class="ok-row"><el-icon><CircleCheckFilled /></el-icon> 依赖闭包完整</div>
             <div class="ok-row"><el-icon><CircleCheckFilled /></el-icon> 文件哈希一致</div>
           </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section page-container showcase">
+      <div class="show-col">
+        <div class="show-head">
+          <div>
+            <h2>最新上架的软件</h2>
+            <p>已发布的稳定版与测试版，可直接查看更新日志与下载校验</p>
+          </div>
+          <router-link to="/softwares" class="more-link">全部软件 <el-icon><Right /></el-icon></router-link>
+        </div>
+        <div class="show-list">
+          <div v-for="(s, idx) in latestSoftwares" :key="s.id" class="vp-card show-item" @click="router.push(`/softwares/${s.id}`)">
+            <div class="show-icon" :class="'tone-' + (idx % 3)">{{ s.name.slice(0, 1) }}</div>
+            <div class="show-info">
+              <div class="show-name">{{ s.name }} <el-tag v-if="s.latestVersion" size="small" type="success" effect="light" round>v{{ s.latestVersion }}</el-tag></div>
+              <div class="show-desc">{{ s.summary || '暂无简介' }}</div>
+            </div>
+            <el-icon class="show-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div v-if="latestSoftwares.length === 0" class="vp-card show-empty">演示数据初始化后，这里会出现已上架的软件</div>
+        </div>
+      </div>
+      <div class="show-col">
+        <div class="show-head">
+          <div>
+            <h2>依赖库速览</h2>
+            <p>坐标化依赖包，支持语义化版本约束与传递依赖</p>
+          </div>
+          <router-link to="/dependencies" class="more-link">全部依赖 <el-icon><Right /></el-icon></router-link>
+        </div>
+        <div class="vp-card dep-panel">
+          <div v-for="d in hotDeps" :key="d.id" class="dep-row-home" @click="router.push(`/dependencies/${d.id}`)">
+            <span class="dep-dot" :style="{ background: depTone[d.category] || '#1f6feb' }"></span>
+            <div class="dep-info">
+              <div class="dep-coord-home">{{ d.namespace }}:{{ d.name }}</div>
+              <div class="dep-name-home">{{ d.displayName }} · {{ DEP_CATEGORY_LABELS[d.category] || d.category }}</div>
+            </div>
+            <el-icon class="show-arrow"><ArrowRight /></el-icon>
+          </div>
+          <div v-if="hotDeps.length === 0" class="show-empty" style="padding: 20px">暂无依赖数据</div>
         </div>
       </div>
     </section>
@@ -453,12 +516,117 @@ const steps = [
 .cta-actions .el-button + .el-button {
   margin-left: 0;
 }
+.showcase {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  padding-top: 40px;
+}
+.show-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.show-head h2 {
+  font-size: 20px;
+  margin: 0 0 4px;
+}
+.show-head p {
+  margin: 0;
+  color: var(--vp-muted);
+  font-size: 13px;
+}
+.more-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  color: var(--vp-primary);
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.show-list {
+  display: grid;
+  gap: 12px;
+}
+.show-item {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  padding: 16px 18px;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+.show-item:hover {
+  transform: translateY(-2px);
+  border-color: #c7dbff;
+  box-shadow: 0 14px 30px rgba(16, 33, 58, 0.09);
+}
+.show-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  color: #fff;
+  font-weight: 800;
+  font-size: 19px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background: linear-gradient(135deg, #1f6feb, #3b8cff);
+}
+.show-icon.tone-1 { background: linear-gradient(135deg, #0e9f8e, #13b8a6); }
+.show-icon.tone-2 { background: linear-gradient(135deg, #7c5cfc, #9d86ff); }
+.show-info { flex: 1; min-width: 0; }
+.show-name {
+  font-size: 15px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
+}
+.show-desc {
+  color: #60738d;
+  font-size: 12.8px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.show-arrow { color: #b6c4d8; flex-shrink: 0; }
+.show-empty { padding: 30px; text-align: center; color: var(--vp-muted); font-size: 13px; }
+.dep-panel { padding: 8px 18px; }
+.dep-row-home {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 2px;
+  border-bottom: 1px dashed #e6edf6;
+  cursor: pointer;
+}
+.dep-row-home:last-child { border-bottom: none; }
+.dep-row-home:hover .dep-coord-home { color: var(--vp-primary); }
+.dep-dot { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+.dep-info { flex: 1; min-width: 0; }
+.dep-coord-home {
+  font-family: "Cascadia Code", Consolas, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: #173352;
+  transition: color 0.15s ease;
+}
+.dep-name-home { font-size: 12px; color: var(--vp-muted); margin-top: 2px; }
 @media (max-width: 980px) {
   .hero-art {
     display: none;
   }
   .hero h1 {
     font-size: 36px;
+  }
+  .showcase {
+    grid-template-columns: 1fr;
   }
 }
 @media (max-width: 640px) {
@@ -471,4 +639,3 @@ const steps = [
   }
 }
 </style>
-
