@@ -1,0 +1,90 @@
+name: version-platform
+
+# 课程演示用编排：MySQL 8 + MinIO + Spring Boot 后端 + Nginx 前端。
+# 使用前在 deploy 目录复制 .env.example 为 .env 并按需修改密码与密钥。
+services:
+  mysql:
+    image: mysql:8.4
+    container_name: vp-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:-root123456}
+      MYSQL_DATABASE: version_platform
+      MYSQL_USER: ${MYSQL_USER:-vplatform}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD:-vplatform123}
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      - --default-time-zone=+08:00
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    ports:
+      - "3307:3306"
+
+  minio:
+    image: minio/minio:latest
+    container_name: vp-minio
+    restart: unless-stopped
+    command: server /data --console-address ":9001"
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-minioadmin}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      TZ: Asia/Shanghai
+    volumes:
+      - minio-data:/data
+    ports:
+      - "9000:9000"
+      - "9001:9001"
+
+  backend:
+    build:
+      context: ../backend
+      dockerfile: Dockerfile
+    container_name: vp-backend
+    restart: unless-stopped
+    depends_on:
+      mysql:
+        condition: service_healthy
+      minio:
+        condition: service_started
+    environment:
+      SPRING_PROFILES_ACTIVE: prod
+      SERVER_PORT: 8090
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/version_platform?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: ${MYSQL_USER:-vplatform}
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_PASSWORD:-vplatform123}
+      APP_STORAGE_TYPE: minio
+      APP_STORAGE_DIR: /app/data/storage
+      APP_MINIO_ENDPOINT: http://minio:9000
+      APP_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-minioadmin}
+      APP_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-minioadmin}
+      APP_MINIO_BUCKET: version-platform
+      APP_JWT_SECRET: ${APP_JWT_SECRET:-version-platform-docker-jwt-secret-change-me-2026-please}
+      APP_TICKET_SECRET: ${APP_TICKET_SECRET:-version-platform-docker-ticket-secret-change-me-2026}
+      APP_SEED_DEMO: ${APP_SEED_DEMO:-true}
+      TZ: Asia/Shanghai
+    ports:
+      - "8090:8090"
+
+  nginx:
+    build:
+      context: ../frontend
+      dockerfile: Dockerfile
+    container_name: vp-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "8088:80"
+
+volumes:
+  mysql-data:
+  minio-data:
+

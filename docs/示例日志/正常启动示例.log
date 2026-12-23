@@ -1,0 +1,5 @@
+[12:00:01 INFO] 幻境客户端 1.1.0-beta.1 starting
+[12:00:01 INFO] Java runtime 17.0.1 detected
+[12:00:02 INFO] Locked dependencies verified: 3 ok
+[12:00:03 INFO] Loading libraries in classpath order
+[12:00:05 INFO] Startup completed in 2.4s

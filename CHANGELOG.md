@@ -2,6 +2,28 @@
 
 所有版本按时间倒序记录；每个版本对应一个 Git tag 与 GitHub Release。
 
+## v1.0.0 · 测试、文档与发布（2026-12-23）
+
+### 新增
+- 后端自动化测试 15 项（JUnit 5 + AssertJ + MockMvc + Spring Boot Test，`test` profile 使用 H2 内存库并自动初始化演示数据）：
+  - `VersionRangeTest`（6）：SemVer 比较/预发布、精确/`^`/`~`/比较/通配范围、非法表达式。
+  - `LogRuleEngineTest`（4）：R001–R007 逐行命中与顺序、干净日志、通用 R008/R009、200 条上限。
+  - `AuthRbacIntegrationTest`（4）：登录/me、注册默认角色与越权 403/未登录 401、发布者/审核员/管理员角色边界、Refresh Token 轮换与退出失效。
+  - `PlatformFlowIntegrationTest`（1 条端到端）：依赖解析预览与约束追踪、CONFLICT/NO_SOLUTION、实例创建/配置校验/预检/启动编排/导出、手动依赖冲突回滚、版本切换、批量下载清单、复制删除、越权、日志上传诊断（7 项）/权限/删除、概览统计与审计。
+- 修复（测试驱动）：依赖解析不再把可选根依赖当作必选约束；带引号的程序参数按 shell 引号规则正确分组与转义；Maven Wrapper 下载地址修正为 3.9.9。
+- 部署：`backend/Dockerfile`、`frontend/Dockerfile`（多阶段构建 + Nginx）、`frontend/nginx.conf`、`deploy/docker-compose.yml`（MySQL 8.4 + MinIO + 后端 + Nginx）、`deploy/.env.example`、`deploy/mysql/init.sql`（由 schema 同构转换的 MySQL 8 初始化脚本）。
+- 文档：重写 README（当前版本、8090 端口、Docker 部署、演示数据说明、文档索引）；新增 [数据库设计](docs/数据库设计.md)、[接口说明](docs/接口说明.md)、[测试报告](docs/测试报告.md)、[演示脚本](docs/演示脚本.md)、示例日志（故障/正常）。
+- 版本号统一升级为 1.0.0。
+
+### 验证
+- `cd backend && mvn test`：Tests run: 15, Failures: 0, Errors: 0, Skipped: 0 — BUILD SUCCESS。
+- `cd backend && mvn -DskipTests package`：可执行 jar 构建成功。
+- `cd frontend && pnpm run type-check` 0 错误；`pnpm run build` 成功。
+- 说明：本机无 Docker，Compose/MySQL/MinIO 运行时未实际启动验证；已在测试报告注明。
+
+### 回滚
+- `git checkout v1.0.0`（或上一稳定版本 `v0.4.0`）；本版以测试、文档与部署文件为主，无破坏性表结构变更。
+
 ## v0.4.0 · 日志诊断与管理后台完善（2026-12-23）
 
 ### 新增
